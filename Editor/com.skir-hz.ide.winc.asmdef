@@ -1,5 +1,5 @@
 {
-  "name": "com.meill2486.ide.winc",
+  "name": "com.skir-hz.ide.winc",
   "rootNamespace": "UnityWinc",
   "references": [
     "GUID:b93f844d45cfcc44fa2b0eed5c9ec6bb"

@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-`com.meill2486.ide.winc` 将 Winc 注册为 Unity 的外部脚本编辑器。支持从 Project 窗口打开脚本、从 Console 跳转到指定行号和列号、同步 C# 工程文件，并按需在 `.winc/config.json` 中维护 Unity 缓存排除规则。
+`com.skir-hz.ide.winc` 将 Winc 注册为 Unity 的外部脚本编辑器。支持从 Project 窗口打开脚本、从 Console 跳转到指定行号和列号、同步 C# 工程文件，并按需在 `.winc/config.json` 中维护 Unity 缓存排除规则。
 
 ## 环境与安装
 
@@ -10,7 +10,7 @@
 - Winc 0.3.601+（已在 Windows x64 上通过 Winc 0.3.601 完成本地实测）。
 - Visual Studio Editor 2.0.25+（`com.unity.ide.visualstudio`），由 Unity Package Manager（UPM）作为依赖安装。
 
-在 Package Manager 的 `+` 菜单选择 `Add package from git URL`，输入 `https://github.com/Meill2486/unity-ide-winc.git`。要固定到 `0.1.0`，使用 `https://github.com/Meill2486/unity-ide-winc.git#v0.1.0`。也可以将整个包复制到项目的 `Packages/com.meill2486.ide.winc/`，使 `package.json` 直接位于该目录下。
+在 Package Manager 的 `+` 菜单选择 `Add package from git URL`，输入 `https://github.com/skir-hz/unity-ide-winc.git`。要固定到 `0.1.0`，使用 `https://github.com/skir-hz/unity-ide-winc.git#v0.1.0`。也可以将整个包复制到项目的 `Packages/com.skir-hz.ide.winc/`，使 `package.json` 直接位于该目录下。
 
 ## 选择 Winc
 
@@ -74,7 +74,7 @@ Winc 0.3.601 已知行为：通过命令行冷启动 Winc（例如从 Unity 首�
 
 1. 选中 Winc 后，在 Project 窗口双击 C# 脚本，确认 Winc 无黑窗闪烁地打开对应项目工作区和文件。
 2. 双击 Console 中带源文件位置的日志或报错，确认已有项目窗口跳到对应行（及列）。
-3. 要运行包内测试，在测试工程的 `Packages/manifest.json` 顶层加入 `"testables": ["com.meill2486.ide.winc"]`（已有 `testables` 时仅追加包名），打开 `Window > General > Test Runner > EditMode` 运行全部测试。
+3. 要运行包内测试，在测试工程的 `Packages/manifest.json` 顶层加入 `"testables": ["com.skir-hz.ide.winc"]`（已有 `testables` 时仅追加包名），打开 `Window > General > Test Runner > EditMode` 运行全部测试。
 
 ## 开源协议
 

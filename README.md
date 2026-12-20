@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-`com.meill2486.ide.winc` registers Winc as an external script editor in Unity. It supports opening scripts from the Project window, jumping to the target line and column from the Console, synchronizing C# project files, and keeping Unity cache exclusions in `.winc/config.json`.
+`com.skir-hz.ide.winc` registers Winc as an external script editor in Unity. It supports opening scripts from the Project window, jumping to the target line and column from the Console, synchronizing C# project files, and keeping Unity cache exclusions in `.winc/config.json`.
 
 ## Requirements and Installation
 
@@ -10,7 +10,7 @@ English | [简体中文](README.zh-CN.md)
 - Winc 0.3.601+ (verified locally on Windows x64 with Winc 0.3.601).
 - Visual Studio Editor 2.0.25+ (`com.unity.ide.visualstudio`), installed as a UPM dependency.
 
-In Unity Package Manager, click `+` -> `Add package from git URL`, and enter `https://github.com/Meill2486/unity-ide-winc.git`. To pin to `0.1.0`, use `https://github.com/Meill2486/unity-ide-winc.git#v0.1.0`. Alternatively, copy the entire package into `Packages/com.meill2486.ide.winc/` so that `package.json` sits directly inside that directory.
+In Unity Package Manager, click `+` -> `Add package from git URL`, and enter `https://github.com/skir-hz/unity-ide-winc.git`. To pin to `0.1.0`, use `https://github.com/skir-hz/unity-ide-winc.git#v0.1.0`. Alternatively, copy the entire package into `Packages/com.skir-hz.ide.winc/` so that `package.json` sits directly inside that directory.
 
 ## Selecting Winc
 
@@ -74,7 +74,7 @@ Known Winc 0.3.601 behavior: When Winc cold-starts from the command line (such a
 
 1. With Winc selected, double-click a C# script in the Project window and verify Winc opens the matching project workspace and file without console window flash.
 2. Double-click a Console log entry with a source location and verify the existing project window jumps to that line (and column if provided).
-3. To run the package tests, add `"testables": ["com.meill2486.ide.winc"]` at the top level of your project's `Packages/manifest.json` (or append to an existing array), then open `Window > General > Test Runner > EditMode` to run all tests.
+3. To run the package tests, add `"testables": ["com.skir-hz.ide.winc"]` at the top level of your project's `Packages/manifest.json` (or append to an existing array), then open `Window > General > Test Runner > EditMode` to run all tests.
 
 ## License
 

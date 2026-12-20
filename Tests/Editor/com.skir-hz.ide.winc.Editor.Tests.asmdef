@@ -1,8 +1,8 @@
 {
-  "name": "com.meill2486.ide.winc.Editor.Tests",
+  "name": "com.skir-hz.ide.winc.Editor.Tests",
   "rootNamespace": "UnityWinc.Tests",
   "references": [
-    "com.meill2486.ide.winc",
+    "com.skir-hz.ide.winc",
     "Unity.VisualStudio.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
