@@ -1,24 +1,24 @@
 {
-  "name": "com.skir-hz.ide.winc",
+  "name": "com.laevatain0308.ide.winc",
   "displayName": "Winc Editor",
-  "description": "Winc Editor Integration For Unity",
+  "description": "Winc Editor Integration For Unity (Laevatain0308 fork of skir-hz/unity-ide-winc)",
   "version": "0.1.0",
   "unity": "2021.3",
   "dependencies": {
-    "com.unity.ide.visualstudio": "2.0.25"
+    "com.unity.ide.rider": "3.0.37"
   },
   "license": "MIT",
   "author": {
-    "name": "skir-hz",
-    "url": "https://github.com/skir-hz"
+    "name": "Laevatain0308",
+    "url": "https://github.com/Laevatain0308"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/skir-hz/unity-ide-winc.git"
+    "url": "https://github.com/Laevatain0308/unity-ide-winc.git"
   },
-  "documentationUrl": "https://github.com/skir-hz/unity-ide-winc#readme",
-  "changelogUrl": "https://github.com/skir-hz/unity-ide-winc/blob/main/CHANGELOG.md",
-  "licensesUrl": "https://github.com/skir-hz/unity-ide-winc/blob/main/LICENSE",
+  "documentationUrl": "https://github.com/Laevatain0308/unity-ide-winc#readme",
+  "changelogUrl": "https://github.com/Laevatain0308/unity-ide-winc/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/Laevatain0308/unity-ide-winc/blob/main/LICENSE",
   "keywords": [
     "unity",
     "winc",

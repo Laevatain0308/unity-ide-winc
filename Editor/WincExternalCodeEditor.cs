@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Microsoft.Unity.VisualStudio.Editor;
 using Unity.CodeEditor;
 using UnityEditor;
 using UnityEngine;
@@ -11,7 +10,7 @@ namespace UnityWinc
     internal sealed class WincExternalCodeEditor : IExternalCodeEditor
     {
         private static readonly WincDiscovery s_Discovery = new WincDiscovery();
-        private static readonly Lazy<IGenerator> s_Generator = new Lazy<IGenerator>(WincProjectSync.CreateSdkStyleGeneration);
+        private static readonly Lazy<IWincProjectGenerator> s_Generator = new Lazy<IWincProjectGenerator>(WincProjectSync.CreateRiderGeneration);
         private static readonly HashSet<string> s_TextExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ".cs", ".csx", ".shader", ".compute", ".cginc", ".hlsl", ".glsl", ".glslinc", ".wgsl",
@@ -34,7 +33,7 @@ namespace UnityWinc
         }
 
         internal WincExternalCodeEditor(
-            Lazy<IGenerator> generator,
+            Lazy<IWincProjectGenerator> generator,
             Func<string, WincProcess> processFactory = null,
             Func<string> getProjectRoot = null,
             Func<string, string> resolvePackageRoot = null,
@@ -124,10 +123,8 @@ namespace UnityWinc
         public void OnGUI()
         {
             m_Preferences ??= new WincPreferences(m_ProjectSync.Generator, SyncAll, m_SyncProjectConfig);
-            m_Preferences.OnGUI(ConflictingSolutionPath);
+            m_Preferences.OnGUI();
         }
-
-        internal string ConflictingSolutionPath => m_ProjectSync.ConflictingSolutionPath;
 
         private void SyncProjectConfigIfEnabled()
         {

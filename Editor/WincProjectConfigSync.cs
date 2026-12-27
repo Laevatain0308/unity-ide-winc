@@ -22,6 +22,7 @@ namespace UnityWinc
             "UserSettings/",
             ".vs/",
             ".vscode/",
+            ".winc/",
             "*.meta",
             "*.csproj",
             "*.sln",

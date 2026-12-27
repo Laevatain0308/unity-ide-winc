@@ -1,6 +1,8 @@
+using System;
 using System.Text.RegularExpressions;
 using Unity.CodeEditor;
 using UnityEditor;
+using UnityEditor.Compilation;
 
 namespace UnityWinc
 {
@@ -15,13 +17,27 @@ namespace UnityWinc
             if (string.IsNullOrEmpty(content) || !(CodeEditor.CurrentEditor is WincExternalCodeEditor))
                 return content;
 
-            // VSTU writes <LangVersion>latest</LangVersion> for non-VS editors, which can mislead external C# LSPs.
             return s_Latest.Replace(content, match =>
                 match.Groups[1].Value + GetLanguageVersion() + match.Groups[2].Value);
         }
 
-        private static string GetLanguageVersion()
+        internal static string GetLanguageVersion()
         {
+            try
+            {
+                foreach (var assembly in CompilationPipeline.GetAssemblies())
+                {
+                    var options = assembly.compilerOptions;
+                    if (options == null || string.IsNullOrEmpty(options.LanguageVersion))
+                        continue;
+                    return options.LanguageVersion;
+                }
+            }
+            catch (Exception)
+            {
+                // Fall back to the version table below when compiler options cannot be read.
+            }
+
 #if UNITY_2021_2_OR_NEWER
             return "9.0";
 #elif UNITY_2020_2_OR_NEWER

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using Microsoft.Unity.VisualStudio.Editor;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -29,10 +29,10 @@ namespace UnityWinc.Tests
             m_EditorExecutable = CreateFile("Winc/winc.exe");
             m_ScriptRelativePath = "Assets/Script.cs";
             CreateFile("Project/" + m_ScriptRelativePath);
-            m_Generator = new RecordingGenerator(Path.Combine(m_ProjectRoot, "Project.slnx"));
+            m_Generator = new RecordingGenerator(Path.Combine(m_ProjectRoot, "Project.sln"));
             m_Launches = new List<ProcessStartInfo>();
             m_ConfigSyncCalls = 0;
-            m_Editor = CreateEditor(new Lazy<IGenerator>(() => m_Generator));
+            m_Editor = CreateEditor(new Lazy<IWincProjectGenerator>(() => m_Generator));
         }
 
         [TearDown]
@@ -62,13 +62,43 @@ namespace UnityWinc.Tests
         }
 
         [Test]
-        public void InstantiatesSdkStyleGeneratorFromVisualStudioEditor()
+        public void InstantiatesRiderProjectGeneratorForLegacySln()
         {
-            var generator = WincProjectSync.CreateSdkStyleGeneration();
+            var generator = WincProjectSync.CreateRiderGeneration();
 
-            Assert.That(generator, Is.Not.Null);
-            Assert.That(generator.GetType().Name, Is.EqualTo("SdkStyleProjectGeneration"));
-            Assert.That(Path.GetExtension(generator.SolutionFile()), Is.EqualTo(".slnx"));
+            Assert.That(generator, Is.InstanceOf<RiderProjectGenerator>());
+            var solutionFile = generator.SolutionFile();
+            var projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            Assert.That(Path.GetFileName(solutionFile),
+                Is.EqualTo(Path.GetFileName(projectRoot) + ".sln"));
+            Assert.That(generator.HasSolutionBeenGenerated(), Is.EqualTo(File.Exists(solutionFile)));
+        }
+
+        [Test]
+        public void RiderGeneratorFlagsRoundTripThroughSharedEditorPrefs()
+        {
+            const string preference = "unity_project_generation_flag";
+            var hadPreference = EditorPrefs.HasKey(preference);
+            var previous = EditorPrefs.GetInt(preference, 0);
+            try
+            {
+                var generator = WincProjectSync.CreateRiderGeneration();
+                Assert.That(generator, Is.Not.Null, "Rider Editor package is required for project generation.");
+                var before = generator.HasFlag(WincProjectGenerationFlag.Embedded);
+
+                generator.ToggleFlag(WincProjectGenerationFlag.Embedded);
+                Assert.That(generator.HasFlag(WincProjectGenerationFlag.Embedded), Is.EqualTo(!before));
+
+                var fresh = WincProjectSync.CreateRiderGeneration();
+                Assert.That(fresh.HasFlag(WincProjectGenerationFlag.Embedded), Is.EqualTo(!before));
+            }
+            finally
+            {
+                if (hadPreference)
+                    EditorPrefs.SetInt(preference, previous);
+                else
+                    EditorPrefs.DeleteKey(preference);
+            }
         }
 
         [TestCase(false, 1)]
@@ -131,7 +161,7 @@ namespace UnityWinc.Tests
         [Test]
         public void OpeningProjectStillNavigatesWithoutAGenerator()
         {
-            m_Editor = CreateEditor(new Lazy<IGenerator>(() => null));
+            m_Editor = CreateEditor(new Lazy<IWincProjectGenerator>(() => null));
             m_Editor.Initialize(m_EditorExecutable);
 
             Assert.That(m_Editor.OpenProject(m_ScriptRelativePath, 3, 1), Is.True);
@@ -166,41 +196,25 @@ namespace UnityWinc.Tests
         }
 
         [Test]
-        public void SolutionConflictProtectsExistingFileAndAllowsSyncAfterRemoval()
+        public void ExistingSlnxIsLeftUntouchedAndDoesNotBlockSync()
         {
-            var sibling = Path.ChangeExtension(m_Generator.SolutionFile(), ".sln");
-            var contents = new byte[] { 0xEF, 0xBB, 0xBF, 0x41, 0x0D, 0x0A };
-            File.WriteAllBytes(sibling, contents);
-
-            Assert.That(m_Editor.ConflictingSolutionPath, Is.EqualTo(sibling));
-            LogAssert.Expect(LogType.Warning,
-                $"[Winc] Project sync paused to protect '{sibling}'. Back it up and remove it to generate a .slnx file.");
+            var slnx = Path.ChangeExtension(m_Generator.SolutionFile(), ".slnx");
+            var contents = new byte[] { 0xEF, 0xBB, 0xBF, 0x3C, 0x53, 0x0D, 0x0A };
+            File.WriteAllBytes(slnx, contents);
 
             m_Editor.Initialize(m_EditorExecutable);
             Assert.That(m_Editor.OpenProject(m_ScriptRelativePath, 5, 2), Is.True);
-            Assert.That(m_Launches.Count, Is.EqualTo(1));
-
-            File.WriteAllText(m_Generator.SolutionFile(), "<Solution />");
-            m_Editor.SyncAll();
-            m_Editor.SyncIfNeeded(new[] { "Changed.cs" }, Array.Empty<string>(), Array.Empty<string>(),
-                Array.Empty<string>(), Array.Empty<string>());
-            LogAssert.NoUnexpectedReceived();
-
-            Assert.That(m_Generator.SyncCalls, Is.Zero);
-            Assert.That(m_Generator.IncrementalSyncCalls, Is.Zero);
-            Assert.That(File.ReadAllBytes(sibling), Is.EqualTo(contents));
-
-            File.Move(sibling, Path.Combine(m_Root, "Backup.sln"));
-            Assert.That(m_Editor.ConflictingSolutionPath, Is.Null);
-            m_Editor.SyncAll();
-            m_Editor.SyncIfNeeded(new[] { "Changed.cs" }, Array.Empty<string>(), Array.Empty<string>(),
-                Array.Empty<string>(), Array.Empty<string>());
-
             Assert.That(m_Generator.SyncCalls, Is.EqualTo(1));
-            Assert.That(m_Generator.IncrementalSyncCalls, Is.EqualTo(1));
+            Assert.That(m_Launches.Count, Is.EqualTo(1));
+            Assert.That(File.ReadAllBytes(slnx), Is.EqualTo(contents));
+
+            m_Editor.SyncAll();
+            Assert.That(m_Generator.SyncCalls, Is.EqualTo(2));
+            Assert.That(File.ReadAllBytes(slnx), Is.EqualTo(contents));
+            LogAssert.NoUnexpectedReceived();
         }
 
-        private WincExternalCodeEditor CreateEditor(Lazy<IGenerator> generator)
+        private WincExternalCodeEditor CreateEditor(Lazy<IWincProjectGenerator> generator)
         {
             return new WincExternalCodeEditor(
                 generator,
@@ -223,7 +237,7 @@ namespace UnityWinc.Tests
             return path;
         }
 
-        private sealed class RecordingGenerator : IGenerator
+        private sealed class RecordingGenerator : IWincProjectGenerator
         {
             private readonly string m_SolutionPath;
 
@@ -237,15 +251,11 @@ namespace UnityWinc.Tests
             public int IncrementalSyncCalls { get; private set; }
             public string[] ChangedFiles { get; private set; }
             public IEnumerable<string> ImportedFiles { get; private set; }
-            public string ProjectDirectory => Path.GetDirectoryName(m_SolutionPath);
-            public IAssemblyNameProvider AssemblyNameProvider => throw new NotSupportedException();
+            public WincProjectGenerationFlag Flags { get; set; } = WincProjectGenerationFlag.Embedded | WincProjectGenerationFlag.Local;
 
             public string SolutionFile() => m_SolutionPath;
 
             public bool HasSolutionBeenGenerated() => File.Exists(m_SolutionPath);
-
-            public bool IsSupportedFile(string path) =>
-                Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".fbx" or ".dll";
 
             public void Sync()
             {
@@ -263,6 +273,10 @@ namespace UnityWinc.Tests
                     File.WriteAllText(m_SolutionPath, "<Solution />");
                 return true;
             }
+
+            public bool HasFlag(WincProjectGenerationFlag flag) => (Flags & flag) == flag;
+
+            public void ToggleFlag(WincProjectGenerationFlag flag) => Flags ^= flag;
         }
     }
 }

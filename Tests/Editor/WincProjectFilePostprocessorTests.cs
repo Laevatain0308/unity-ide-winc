@@ -3,6 +3,7 @@ using System.IO;
 using NUnit.Framework;
 using Unity.CodeEditor;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEngine;
 
 namespace UnityWinc.Tests
@@ -15,13 +16,7 @@ namespace UnityWinc.Tests
         public void RewritesOnlyLatestAndOnlyWhenWincIsCurrentEditor()
         {
             const string content = "<Project><LangVersion>latest</LangVersion><LangVersion>7.0</LangVersion></Project>";
-#if UNITY_2021_2_OR_NEWER
-            const string expectedVersion = "9.0";
-#elif UNITY_2020_2_OR_NEWER
-            const string expectedVersion = "8.0";
-#else
-            const string expectedVersion = "7.3";
-#endif
+            var expectedVersion = ExpectedLanguageVersion();
             const string preference = "kScriptsDefaultApp";
             var hadPreference = EditorPrefs.HasKey(preference);
             var previousEditor = CodeEditor.CurrentEditorInstallation;
@@ -64,6 +59,24 @@ namespace UnityWinc.Tests
                     EditorPrefs.DeleteKey(preference);
                 directory.Delete(true);
             }
+        }
+
+        private static string ExpectedLanguageVersion()
+        {
+            foreach (var assembly in CompilationPipeline.GetAssemblies())
+            {
+                var options = assembly.compilerOptions;
+                if (options != null && !string.IsNullOrEmpty(options.LanguageVersion))
+                    return options.LanguageVersion;
+            }
+
+#if UNITY_2021_2_OR_NEWER
+            return "9.0";
+#elif UNITY_2020_2_OR_NEWER
+            return "8.0";
+#else
+            return "7.3";
+#endif
         }
     }
 }

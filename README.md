@@ -2,15 +2,17 @@
 
 English | [简体中文](README.zh-CN.md)
 
-`com.skir-hz.ide.winc` registers Winc as an external script editor in Unity. It supports opening scripts from the Project window, jumping to the target line and column from the Console, synchronizing C# project files, and keeping Unity cache exclusions in `.winc/config.json`.
+> Personal fork of [skir-hz/unity-ide-winc](https://github.com/skir-hz/unity-ide-winc), maintained by [Laevatain0308](https://github.com/Laevatain0308). The package ID is `com.laevatain0308.ide.winc` (renamed from the upstream `com.skir-hz.ide.winc`).
+
+`com.laevatain0308.ide.winc` registers Winc as an external script editor in Unity. It supports opening scripts from the Project window, jumping to the target line and column from the Console, synchronizing C# project files, and keeping Unity cache exclusions in `.winc/config.json`.
 
 ## Requirements and Installation
 
-- Unity Editor 2021.3+, with discovery and launching implemented for Windows, macOS, and Linux. Verified on Windows with Unity 2021.3 and 6000.3; macOS and Linux are covered by unit tests and remain awaiting real-machine verification.
-- Winc 0.3.601+ (verified locally on Windows x64 with Winc 0.3.601).
-- Visual Studio Editor 2.0.25+ (`com.unity.ide.visualstudio`), installed as a UPM dependency.
+- Unity Editor 2021.3+, with discovery and launching implemented for Windows, macOS, and Linux. Verified with Unity 2021.3 and 6000.3 on Windows, and the package EditMode tests pass on macOS (Apple silicon) with Unity 6000.6; Linux remains covered by unit tests.
+- Winc 0.3.601+ (verified with Winc 0.3.601 on Windows and Winc 0.4.0 on macOS).
+- Rider Editor 3.0.37+ (`com.unity.ide.rider`), installed as a UPM dependency.
 
-In Unity Package Manager, click `+` -> `Add package from git URL`, and enter `https://github.com/skir-hz/unity-ide-winc.git`. To pin to `0.1.0`, use `https://github.com/skir-hz/unity-ide-winc.git#v0.1.0`. Alternatively, copy the entire package into `Packages/com.skir-hz.ide.winc/` so that `package.json` sits directly inside that directory.
+In Unity Package Manager, click `+` -> `Add package from git URL`, and enter `https://github.com/Laevatain0308/unity-ide-winc.git`. To pin to a tag or commit, append it to the URL (for example `https://github.com/Laevatain0308/unity-ide-winc.git#v0.1.0`). Alternatively, copy the entire package into `Packages/com.laevatain0308.ide.winc/` so that `package.json` sits directly inside that directory.
 
 ## Selecting Winc
 
@@ -38,21 +40,21 @@ Each request invokes the Winc GUI executable once, letting Winc's built-in singl
 
 ## Project Files, Workspace Exclusions, and C# Language Server
 
-### `.csproj` / `.slnx` Generation and `.sln` Protection
+### `.csproj` / `.sln` Generation
 
-The plugin reuses Visual Studio Editor's `SdkStyleProjectGeneration` to generate `.csproj` and `.slnx` files. When opening a project or script (after validating the executable and target file), a full sync runs if no solution exists yet; afterward, Unity asset changes trigger incremental sync. In `Preferences > External Tools`, you can toggle which package types generate `.csproj` files and click `Regenerate project files`. When Visual Studio Editor 2.0.28+ is installed, the `Player projects` toggle appears automatically.
+The plugin reuses the Rider Editor package's built-in project generator (`Packages.Rider.Editor.ProjectGeneration`) through reflection, producing `<Project>.sln` and classic `.csproj` files identical to the ones Rider generates (including optional `Player projects`). Generation and the `unity_project_generation_flag` preferences are shared with the Rider Editor package, so switching between Rider and Winc does not regenerate a different project model. When opening a project or script (after validating the executable and target file), a full sync runs if no `.sln` exists yet; afterward, Unity asset changes trigger incremental sync. In `Preferences > External Tools`, you can toggle which package types generate `.csproj` files and click `Regenerate project files`.
 
-If the target solution is `Game.slnx` and a same-named `Game.sln` already exists in the same directory, the plugin pauses all full and incremental sync calls to prevent Visual Studio Editor 2.0.27+ from deleting the existing `.sln`. Preferences displays the conflicting path and a single warning is logged to the Console, while script navigation continues to work. To switch to `.slnx`, back up and remove the `.sln` file, then click `Regenerate project files`.
+`.slnx` files are never generated. An existing `.slnx` is ignored and left untouched. If the Rider Editor package is not installed, project generation is unavailable (Preferences shows a warning) while script navigation continues to work.
 
-When Winc is the active external editor, `WincProjectFilePostprocessor` rewrites `<LangVersion>latest</LangVersion>` in generated `.csproj` files to match Unity's C# compiler version (`9.0` on Unity 2021.3+), preventing external C# language servers from suggesting unsupported syntax.
+When Winc is the active external editor, `WincProjectFilePostprocessor` rewrites `<LangVersion>latest</LangVersion>` in generated `.csproj` files to the C# language version reported by Unity's compilation pipeline (falling back to `9.0` on Unity 2021.3+), preventing external C# language servers from suggesting unsupported syntax.
 
 ### `.winc/config.json` Exclusions
 
-Winc's default `files.exclude` does not hide Unity cache folders, so heavy compilation and import activity in `Library/` and `Temp/` can clutter Winc's file tree and file watcher. By default (`Sync .winc/config.json exclusions` enabled in `Preferences > External Tools`), the plugin incrementally appends Unity-generated folders (`Library/`, `Temp/`, `Obj/`, `obj/`, `Logs/`, `UserSettings/`, `.vs/`, `.vscode/`) and metadata/IDE files (`*.meta`, `*.csproj`, `*.sln`, `*.slnx`, etc.) to `<projectRoot>/.winc/config.json` without overwriting existing entries, JSONC comments, formatting, or UTF-8 BOM.
+Winc's default `files.exclude` does not hide Unity cache folders, so heavy compilation and import activity in `Library/` and `Temp/` can clutter Winc's file tree and file watcher. By default (`Sync .winc/config.json exclusions` enabled in `Preferences > External Tools`), the plugin incrementally appends Unity-generated folders (`Library/`, `Temp/`, `Obj/`, `obj/`, `Logs/`, `UserSettings/`, `.vs/`, `.vscode/`, `.winc/`) and metadata/IDE files (`*.meta`, `*.csproj`, `*.sln`, `*.slnx`, etc.) to `<projectRoot>/.winc/config.json` without overwriting existing entries, JSONC comments, formatting, or UTF-8 BOM.
 
 Note: Winc applies `files.exclude` to LSP Find References / Usages (while keeping Go to Definition intact). Because `Library/` is excluded by default, references inside `Library/PackageCache` are filtered out of Find References results. If you need package-cache references, disable the sync toggle in External Tools and remove `"Library/"` from `.winc/config.json`.
 
-Known Winc 0.3.601 behavior: When Winc cold-starts from the command line (such as launching from Unity), restores a previously opened folder, or observes an external write to `.winc/config.json`, Winc does not immediately reload `files.exclude` for the file tree. If excluded folders (`Library/`, `Temp/`, etc.) or `*.meta` files are still visible, open `.winc/config.json` in Winc and press `Ctrl+S` (or reopen the folder inside Winc) to trigger a reload.
+Known Winc behavior: Winc 0.3.601 does not reload `files.exclude` when `.winc/config.json` changes externally; open `.winc/config.json` in Winc and press `Ctrl+S` (or reopen the folder inside Winc) to trigger a reload. Winc 0.4.0 reloads automatically when a change to `.winc/config.json` reaches its file watcher. Because the plugin also excludes `.winc/` in the config file, that requires Winc to exempt `.winc/config.json` from the exclusion filter (implemented in Winc 0.4.0-based builds that include the `hidden()` project-config exemption). Without it, external updates take effect the next time Winc opens the folder, or after saving `.winc/config.json` inside Winc.
 
 ### External C# LSP and Known Boundaries
 
@@ -74,7 +76,7 @@ Known Winc 0.3.601 behavior: When Winc cold-starts from the command line (such a
 
 1. With Winc selected, double-click a C# script in the Project window and verify Winc opens the matching project workspace and file without console window flash.
 2. Double-click a Console log entry with a source location and verify the existing project window jumps to that line (and column if provided).
-3. To run the package tests, add `"testables": ["com.skir-hz.ide.winc"]` at the top level of your project's `Packages/manifest.json` (or append to an existing array), then open `Window > General > Test Runner > EditMode` to run all tests.
+3. To run the package tests, add `"testables": ["com.laevatain0308.ide.winc"]` at the top level of your project's `Packages/manifest.json` (or append to an existing array), then open `Window > General > Test Runner > EditMode` to run all tests. The same suite can run headlessly with `-batchmode -runTests -testPlatform EditMode`.
 
 ## License
 

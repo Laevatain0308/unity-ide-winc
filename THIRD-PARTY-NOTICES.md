@@ -1,10 +1,10 @@
 # Third-party notices
 
-## Unity Visual Studio Editor (`com.unity.ide.visualstudio`)
+## JetBrains Rider Editor (`com.unity.ide.rider`)
 
-The Preferences UI structure and labels in `Editor/WincPreferences.cs` are derived from Unity Visual Studio Editor.
+The project generator integration in `Editor/WincProjectGenerator.cs` and the Preferences UI structure and labels in `Editor/WincPreferences.cs` are derived from the JetBrains Rider Editor package.
 
-Copyright (c) 2019 Unity Technologies. Copyright (c) 2019 Microsoft Corporation. All rights reserved.
+Copyright (c) 2019 Unity Technologies. Copyright (c) 2019 JetBrains s.r.o. All rights reserved.
 
 ## MIT License
 
